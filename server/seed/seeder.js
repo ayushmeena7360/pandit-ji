@@ -59,7 +59,6 @@ export async function seedContent({ reset = false, log = console.log } = {}) {
   }
 
   log('[seed] Uploading images and creating content…');
-  await Setting.create({ key: 'site', ...(await resolveAssets(data.settings)) });
   for (const [key, page] of Object.entries(data.pages)) {
     await Page.create({ key, ...(await resolveAssets(page)) }); // eslint-disable-line no-await-in-loop
   }
@@ -76,23 +75,43 @@ export async function seedContent({ reset = false, log = console.log } = {}) {
     await GayaPlace.create({ ...(await resolveAssets(p)), slug: slugify(p.name), order: order++ }); // eslint-disable-line no-await-in-loop
   }
   for (const f of data.extraMedia) await upload(f); // eslint-disable-line no-await-in-loop
+  // Settings are written last: their presence marks a completed seed.
+  await Setting.create({ key: 'site', ...(await resolveAssets(data.settings)) });
 
   log(`[seed] Done: ${data.services.length} services, ${data.awards.length} awards, ${data.gayaPlaces.length} Gaya Ji places, ${uploaded.size} images.`);
 }
 
-/** Creates the first admin from ADMIN_EMAIL / ADMIN_PASSWORD if no admin exists yet. */
+/**
+ * Creates the first admin from ADMIN_EMAIL / ADMIN_PASSWORD if no admin exists yet.
+ * With ADMIN_RESET_PASSWORD=true, an existing account with ADMIN_EMAIL gets ADMIN_PASSWORD and the
+ * admin role (account recovery on hosts without a shell). Remove that variable afterwards.
+ */
 export async function ensureAdmin({ log = console.log } = {}) {
-  if (await User.exists({ role: 'admin' })) return false;
-  const { ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME } = process.env;
-  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-    log('[seed] No admin account exists. Set ADMIN_EMAIL and ADMIN_PASSWORD, then restart or run `npm run create-admin`.');
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+  const name = (process.env.ADMIN_NAME || '').trim() || 'Site Administrator';
+  const reset = process.env.ADMIN_RESET_PASSWORD === 'true';
+
+  if (!reset && (await User.exists({ role: 'admin' }))) return false;
+  if (!email || !password) {
+    log('[admin] No admin account exists. Set ADMIN_EMAIL and ADMIN_PASSWORD, then restart.');
     return false;
   }
-  if (ADMIN_PASSWORD.length < 10) {
-    log('[seed] ADMIN_PASSWORD must be at least 10 characters – admin not created.');
+  if (password.length < 10) {
+    log('[admin] ADMIN_PASSWORD must be at least 10 characters – admin account not created.');
     return false;
   }
-  await User.create({ name: ADMIN_NAME || 'Site Administrator', email: ADMIN_EMAIL, password: ADMIN_PASSWORD, role: 'admin' });
-  log(`[seed] Admin account created for ${ADMIN_EMAIL}`);
+  if (password !== password.trim()) log('[admin] Warning: ADMIN_PASSWORD starts or ends with a space; the space is part of the password.');
+
+  const existing = await User.findOne({ email }).select('+password');
+  if (existing) {
+    if (!reset) return false;
+    Object.assign(existing, { password, role: 'admin', active: true });
+    await existing.save();
+    log(`[admin] Password reset for ${email}. Remove ADMIN_RESET_PASSWORD now.`);
+    return true;
+  }
+  await User.create({ name, email, password, role: 'admin' });
+  log(`[admin] Admin account created for ${email}`);
   return true;
 }

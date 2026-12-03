@@ -9,15 +9,23 @@ import { ensureAdmin, hasContent, seedContent } from '../seed/seeder.js';
  * first time the server starts against an empty database. Disable with SEED_ON_START=false.
  */
 async function firstRunSetup() {
-  if (process.env.SEED_ON_START === 'false') return;
-  try {
-    if (!(await hasContent())) {
-      console.log('[startup] Empty database detected – loading website content.');
-      await seedContent();
+  if (process.env.SEED_ON_START !== 'false') {
+    try {
+      if (!(await hasContent())) {
+        console.log('[startup] No website content yet – loading it (an unfinished earlier attempt is cleared first).');
+        // reset only clears content collections; users, enquiries and bookings are kept.
+        await seedContent({ reset: true });
+      }
+    } catch (err) {
+      console.error(`[startup] Loading website content failed: ${err.message}`);
+      console.error('[startup] Check MONGODB_URI and the CLOUDINARY_* variables, then redeploy – it will retry automatically.');
     }
+  }
+  // Runs even if content loading failed, so the admin can always sign in.
+  try {
     await ensureAdmin();
   } catch (err) {
-    console.error('[startup] Automatic seeding failed:', err.message);
+    console.error(`[startup] Creating the admin account failed: ${err.message}`);
   }
 }
 

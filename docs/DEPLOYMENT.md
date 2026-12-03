@@ -107,6 +107,11 @@ Notes: free instances sleep after ~15 minutes without traffic, so the first visi
 30–60 s. Upgrade to a paid instance for an always-on site. Each push to `master` redeploys automatically.
 Custom domain: *Settings → Custom Domains* in Render, then update `SITE_URL`.
 
+**Cannot sign in?** Check the Render *Logs* for `[admin] Admin account created`. If content loading
+failed (`[startup] Loading website content failed`), fix the variable it names and redeploy; it retries
+automatically. To reset a forgotten admin password without a shell, set `ADMIN_EMAIL`, a new
+`ADMIN_PASSWORD` and `ADMIN_RESET_PASSWORD=true`, redeploy, sign in, then delete `ADMIN_RESET_PASSWORD`.
+
 **Railway / other PaaS:** build `npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm run build --prefix client`,
 start `node server/src/index.js`, same environment variables with `STORAGE_DRIVER=cloudinary`.
 
