@@ -83,12 +83,32 @@ sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx -d pandit
 
 Updating: `git pull && npm run install:all && npm run build && pm2 restart panditjiingaya`.
 
-## 4b. Deploy on Render / Railway (PaaS)
+## 4b. Deploy on Render (Blueprint – `render.yaml`)
 
-- **Build command:** `npm run install:all && npm run build`
-- **Start command:** `npm start`
-- **Environment:** the variables above with `STORAGE_DRIVER=cloudinary`.
-- Run the seed once from the platform shell: `npm run seed`.
+The repository contains a `render.yaml` Blueprint. Before deploying, have ready:
+
+- a **MongoDB Atlas** connection string (step 1),
+- **Cloudinary** cloud name, API key and API secret (step 2 – required, Render's free plan has no persistent disk),
+- the email and a strong password (≥ 10 characters) for the first admin.
+
+Steps:
+
+1. Render dashboard → **New → Blueprint** → connect GitHub and pick this repository (branch `master`).
+2. Render lists the variables marked `sync: false`. Enter `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
+   `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Leave `SITE_URL` empty to use the
+   `onrender.com` address, or set your custom domain. `JWT_SECRET` is generated automatically.
+3. **Apply.** The first start detects the empty database, uploads the website images to Cloudinary,
+   loads all content and creates the admin account (watch the *Logs* tab for `[seed] Done`).
+4. Open `https://<service>.onrender.com/admin/login`, sign in, change the password, then delete
+   `ADMIN_PASSWORD` in *Environment*.
+5. Atlas → *Network Access*: allow `0.0.0.0/0` (Render free instances have no fixed outbound IP).
+
+Notes: free instances sleep after ~15 minutes without traffic, so the first visit afterwards takes
+30–60 s. Upgrade to a paid instance for an always-on site. Each push to `master` redeploys automatically.
+Custom domain: *Settings → Custom Domains* in Render, then update `SITE_URL`.
+
+**Railway / other PaaS:** build `npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm run build --prefix client`,
+start `node server/src/index.js`, same environment variables with `STORAGE_DRIVER=cloudinary`.
 
 ## 4c. Hostinger (Node.js hosting / VPS)
 

@@ -1,0 +1,47 @@
+# Render Blueprint – https://render.com/docs/blueprint-spec
+# Deploy: Render dashboard → New → Blueprint → select this repository.
+# Values marked `sync: false` are entered by you in the Render dashboard (never committed).
+services:
+  - type: web
+    name: panditjiingaya
+    runtime: node
+    plan: free
+    region: singapore
+    branch: master
+    buildCommand: npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm run build --prefix client
+    startCommand: node server/src/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # MongoDB Atlas connection string (Render has no managed MongoDB)
+      - key: MONGODB_URI
+        sync: false
+      # Optional: your custom domain, e.g. https://panditjiingaya.com (defaults to the onrender.com URL)
+      - key: SITE_URL
+        sync: false
+      # First admin – created automatically on the first start. Remove ADMIN_PASSWORD after signing in.
+      - key: ADMIN_NAME
+        value: Site Administrator
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Render's free plan has no persistent disk, so images must be stored on Cloudinary.
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: panditjiingaya

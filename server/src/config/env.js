@@ -20,7 +20,7 @@ if (!process.env.JWT_SECRET) {
 export const env = {
   isProd,
   port: Number(process.env.PORT) || 5000,
-  siteUrl: (process.env.SITE_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  siteUrl: (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/$/, ''),
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173')
     .split(',')
     .map((s) => s.trim())
